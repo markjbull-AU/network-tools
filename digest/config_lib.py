@@ -40,7 +40,8 @@ def resolve_to(value, cfg_path):
             return ""
     return ""
 
-def load(path):
+def load(path, require_delivery=True):
+    """require_delivery=False skips the delivery.to check (used by alerts/, which never emails)."""
     try:
         raw = open(path).read()
         cfg = yaml.safe_load(raw)
@@ -55,7 +56,7 @@ def load(path):
     for line_no, line in enumerate(raw.splitlines(), 1):
         if IP_RX.search(line.split("#")[0]) and "http" not in line and "versions" not in line:
             errs.append(f"Line {line_no}: looks like an IP address - generic config only, remove it")
-    if isinstance(cfg.get("delivery"), dict):
+    if require_delivery and isinstance(cfg.get("delivery"), dict):
         spec = cfg["delivery"].get("to", "")
         cfg["delivery"]["to"] = resolve_to(spec, path)
         if not cfg["delivery"]["to"].count("@"):

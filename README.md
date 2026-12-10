@@ -8,7 +8,7 @@ Generic only: vendor and product names, public feeds and version numbers. No emp
 | Folder | What it is | Status |
 |---|---|---|
 | `digest/` | Daily Network Digest: Python checks + config read by a scheduled Claude task each morning | In use |
-| `alerts/` | Lightweight CVE/KEV alert check (Python on GitHub Actions, no AI), posting to Slack | Planned |
+| `alerts/` | 4-hourly CVE/KEV alert check (Python on GitHub Actions, no AI), posting to Slack | New |
 
 ### digest/
 
@@ -24,6 +24,28 @@ Generic only: vendor and product names, public feeds and version numbers. No emp
 | `run-instructions.md` | Step-by-step instructions the scheduled run follows |
 
 Runtime files (`state.json`, `latest-digest.html`) are **not** kept here: they change every run and live with the scheduled task.
+
+### alerts/
+
+| File | Purpose |
+|---|---|
+| `alert_check.py` | Matches new CISA KEV entries and newly published CVEs against `digest/digest-config.yaml`, posts only NEW hits to Slack |
+| `../.github/workflows/alert-check.yml` | Runs it every 4 hours (and on demand: `normal`, `dry-run` or `test`) |
+
+What gets alerted, one line per hit:
+
+| Flag | Meaning |
+|---|---|
+| 🔴 | On CISA KEV **and** one of your watched versions is affected |
+| 🟠 | On CISA KEV for a vendor/product you watch |
+| 🟡 | Not on KEV, but one of your watched versions is affected with CVSS >= `rules.flag_min_cvss` |
+
+Example: `🔴 CVE-2026-12345, HPE Aruba Networking AOS-CX, KEV, affects AOS-CX 10.16.1060, CVSS 9.8, fix by 2026-12-31, https://nvd.nist.gov/vuln/detail/CVE-2026-12345`
+
+- The Slack incoming webhook is read only from the GitHub Secret `SLACK_WEBHOOK_URL`. It is never printed or committed.
+- Seen-state (CVE ids and dates only) lives in the GitHub Actions cache, so nothing is committed back to the repo. If the cache is lost, at most the last few days of hits are posted again.
+- Without `SLACK_WEBHOOK_URL` the script is a dry run: `python3 -I alerts/alert_check.py --dry-run`.
+- The workflow has `contents: read` only, and actions are pinned to commit SHAs.
 
 ## Quick start
 

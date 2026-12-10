@@ -228,3 +228,6 @@ digest/state.json
 digest/latest-digest.html
 digest/backup/
 .env
+
+# alert_check.py seen-state (kept in the Actions cache, never committed)
+alerts/state/
