@@ -13,7 +13,7 @@ Monthly day: the first weekly_day of each month (weekly_day and Brisbane date da
 
 ## 0. Validate the config (always first)
 - python3 -I D/config_lib.py D/digest-config.yaml
-- Exit code 2 = broken. Then send ONLY a short email: subject "Daily Network Digest - <date> - CONFIG ERROR",
+- Exit code 2 = broken. Save the error lines to S/latest-digest.html (for the Slack task). Then send ONLY a short email: subject "Daily Network Digest - <date> - CONFIG ERROR",
   body = the error lines + "Fix the file or ask Claude to fix it; no digest was built today." Post one line in the thread too. Stop.
 - If OK, continue. Compute hash = sha256(json.dumps([(w["name"], w["versions"]) for w in config_lib.load(cfg).watched()]))[:12]; if it differs from state.watched_versions_hash, do step 0a.
 
@@ -109,7 +109,10 @@ Monthly day: the first weekly_day of each month (weekly_day and Brisbane date da
 - Empty section = one line. Quiet day (all empty): short "nothing today" email listing what was checked.
 - Never include employer data or secrets.
 
-## Slack copy (after the email; only if delivery.slack_channel resolves)
+## Slack copy (done by a SEPARATE scheduled task at 6:15 AM, not by the email run)
+The email run's session has no Slack connector, so it does not post to Slack. It only needs to save S/latest-digest.html (and on a
+CONFIG ERROR day, still save a short S/latest-digest.html containing the error lines). The "Slack copy" task then reads
+S/latest-digest.html (skip if its date is not today: post "⚠️ No digest was produced today" instead) and follows these steps.
 - Read the resolved channel ID with config_lib (python3 -I -c "import sys; sys.path.insert(0,'D'); import config_lib; print(config_lib.load('D/digest-config.yaml').raw['delivery']['slack_channel'])"). Empty = skip Slack and say "Slack copy skipped: no channel set" in the footer.
 - Post with the Slack connector (mcp__Slack__slack_send_message). Never use or store a webhook here, and never put the channel ID in the repo.
 - Main post (short, phone-friendly, max ~10 lines):
@@ -120,9 +123,9 @@ Monthly day: the first weekly_day of each month (weekly_day and Brisbane date da
   3) on weekly days `📅 Weekly`: 6-9; 4) on monthly days `🗓 Monthly`: 10; 5) 5 Podcasts + footer.
   Use short tables or bullets with links; empty sections = one line. Same content as the email - no extra items.
 - CONFIG ERROR day: read delivery.slack_channel straight from S/digest-config.local.yaml and post only "⚠️ Daily Network Digest - CONFIG ERROR" + the error lines (no thread).
-- If the Slack post fails, the email still counts; note it in the thread message (see below).
+- If the Slack post fails, the email is unaffected.
 
 ## After sending
 - Update S/state.json: last_run (ISO UTC), seen lists (keep last 300 each).
 - Save the email HTML to S/latest-digest.html.
-- Thread: no message on success; one short message if a source broke, the config was invalid, or the Slack copy failed.
+- Thread: no message on success; one short message if a source broke or the config was invalid.
