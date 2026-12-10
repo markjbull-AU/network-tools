@@ -35,7 +35,7 @@ Both checks run every hour at :23 past, from one workflow. Manual runs pick a `m
 | `outage_check.py` | New incidents on the status feeds in `sources.outages.status_feeds` (AWS, Azure, Google Cloud, Microsoft 365, Cloudflare, Claude) | #alerts-outages / `SLACK_WEBHOOK_OUTAGES` |
 | `slack_post.py` | Posts to a webhook read from an environment variable; never prints the URL | |
 | `test_outage_check.py` | Offline test with made-up feeds: `python3 -I alerts/test_outage_check.py` | |
-| `../.github/workflows/alert-check.yml` | The hourly workflow | |
+| `../.github/workflows/alerts-hourly.yml` | The hourly workflow | |
 
 KEV/CVE flags, one line per hit:
 
