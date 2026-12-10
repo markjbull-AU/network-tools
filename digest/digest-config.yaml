@@ -21,6 +21,7 @@ delivery:
   subject_prefix: "Daily Network Digest"
   quiet_day_email: true          # short "nothing today" email when nothing qualifies
   weekly_day: Monday             # releases/EoL + cloud what's new only appear on this day
+  monthly_day: first Monday       # ASD ISM / Essential Eight / SOCI check appears on the first weekly_day of each month
 
 # ---------------------------------------------------------------------
 # 2. RULES
@@ -332,3 +333,46 @@ sources:
     - "NetScaler ADC new build release / end of life"
     - "Check Point Gaia (Quantum) Jumbo Hotfix or version end of support"
     - "Juniper Junos OS release / end of life"
+
+  # ---- added 10 Dec 2026 ----
+  outages:                        # daily: big internet/cloud outages and BGP incidents
+    status_feeds:                 # incidents only - skip scheduled maintenance
+      - {name: AWS, rss: "https://status.aws.amazon.com/rss/all.rss"}
+      - {name: Azure, rss: "https://rssfeed.azure.status.microsoft/en-us/status/feed/"}   # empty when nothing is wrong
+      - {name: Google Cloud, atom: "https://status.cloud.google.com/en/feed.atom"}
+      - {name: Microsoft 365, rss: "https://status.cloud.microsoft/api/feed/mac"}
+      - {name: Cloudflare, atom: "https://www.cloudflarestatus.com/history.atom"}           # mostly maintenance notices - ignore those
+      - {name: Claude, rss: "https://status.claude.com/history.rss"}                       # in_use product
+    bgp_and_analysis:
+      - {name: Cloudflare blog - BGP, rss: "https://blog.cloudflare.com/tag/bgp/rss"}
+      - {name: ThousandEyes outage analyses, url: "https://www.thousandeyes.com/outages/"}
+    news_search: "major internet outage OR cloud outage OR BGP leak OR BGP hijack"   # WebSearch, last 24 h
+    big_means: >-
+      provider-wide or multi-region incident; any incident in an Australian region
+      (ap-southeast-2/4, Australia East/Southeast, australia-southeast1/2); a widely reported
+      internet, CDN, DNS or BGP event (route leak/hijack, subsea cable cut, national outage);
+      or any incident on an in_use product's service
+    max_items: 5
+
+  threat_intel:                   # weekly: attacks on network edge devices + reports naming in_use products
+    feeds:
+      - {name: Cisco Talos, rss: "https://blog.talosintelligence.com/rss/"}
+      - {name: Palo Alto Unit 42, rss: "https://unit42.paloaltonetworks.com/feed/"}
+      - {name: Google Threat Intelligence (Mandiant), rss: "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v"}
+    edge_devices: firewalls, VPN/remote-access gateways, routers, switches, load balancers/ADCs, SD-WAN, wireless controllers
+
+  field_notices:                  # weekly: non-CVE vendor notices for in_use products only
+    what: "field notices, customer advisories, known-issue/bad-build warnings, recalls, device certificate expiries, forced upgrades"
+    web_search_domains:           # WebSearch last 7 days, allowed_domains per vendor (portals need login)
+      HPE Aruba Networking: [arubanetworking.hpe.com, airheads.hpe.com, support.hpe.com]
+      Palo Alto Networks: [docs.paloaltonetworks.com, live.paloaltonetworks.com, knowledgebase.paloaltonetworks.com]
+    anthropic_changelog: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md   # Claude Code: breaking changes/regressions
+    # Claude / Claude Desktop incidents are covered daily by outages.status_feeds
+
+  au_governance:                  # monthly (first weekly_day of the month)
+    ism: "WebSearch allowed_domains [cyber.gov.au]: ISM changes (released quarterly: Mar, Jun, Sep, Dec)"
+    essential_eight: "WebSearch allowed_domains [cyber.gov.au]: Essential Eight / ASD Essentials maturity model updates"
+    soci:
+      - {name: CISC SOCI and cyber reforms, url: "https://www.cisc.gov.au/legislation-regulation-and-compliance/cyber-security-legislative-reforms"}
+      - "WebSearch allowed_domains [cisc.gov.au, homeaffairs.gov.au]: SOCI Act rules, amendments, consultations"
+    acsc_email: "also count ISM/E8/SOCI items from the ACSC Gmail emails (section 4)"
