@@ -254,6 +254,23 @@ vendors:
         also_known_as: [ansible-core, Ansible Automation Platform, AWX]
         status: interest
 
+  # ---- ITSM / ticketing tools (added 10 Dec 2026) ----
+  - vendor: ServiceNow
+    other_products: interest         # catch-all for other ServiceNow apps
+    psirt: https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB0959237
+    products:
+      - name: Now Platform
+        also_known_as: [ServiceNow AI Platform, ServiceNow Platform, Glide]   # KEV/CVE name; family releases e.g. Washington DC, Xanadu
+        status: in_use
+
+  - vendor: Atlassian
+    other_products: ignore           # only Jira (not Confluence, Bitbucket ...)
+    psirt: https://www.atlassian.com/trust/security/advisories
+    products:
+      - name: Jira
+        also_known_as: [Jira Software, Jira Service Management, Jira Server, Jira Data Center]
+        status: in_use
+
   - vendor: Amazon Web Services
     also_known_as: [AWS, Amazon]
     other_products: ignore

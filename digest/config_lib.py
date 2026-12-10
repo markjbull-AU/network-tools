@@ -123,6 +123,18 @@ class Config:
                 return {"name": f"Other {v['vendor']} products", "vendor": v["vendor"], "status": "interest", "versions": []}
         return None
 
+    def vendor_watched(self, vendor_text):
+        """True if the text names a watched vendor (even one with other_products: ignore)."""
+        return any(v["rx"].search(vendor_text or "") for v in self.vendors)
+
+    def classify_record(self, rec):
+        """Classify from a CVE JSON 5 record's affected list (used when KEV says "Multiple Products")."""
+        for a in (rec or {}).get("containers", {}).get("cna", {}).get("affected", []):
+            q = self.classify(a.get("vendor", ""), a.get("product", ""))
+            if q and not q["name"].startswith("Other "):
+                return q
+        return None
+
     def min_cvss(self, status):
         return self.rules["in_use_min_cvss"] if status == "in_use" else self.rules["interest_min_cvss"]
 
