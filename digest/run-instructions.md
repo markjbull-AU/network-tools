@@ -1,9 +1,9 @@
 # Daily Network Digest - run instructions (v2, 9 Dec 2026; read by the 5:47 AM scheduled run)
 
-Code + config (D): the digest/ folder of the network-tools repo (until the scheduled task is repointed,
-  the live copy is /mnt/project-files/daily-digest/).
+Code + config (D): the digest/ folder of a fresh clone of the network-tools repo (main), e.g. /tmp/network-tools/digest.
 Runtime files (S): /mnt/project-files/daily-digest/ - state.json, latest-digest.html and
-  digest-config.local.yaml (delivery address). These are NOT in the repo (public, and they change every run).
+  digest-config.local.yaml (delivery address, copied into D at the start of each run).
+  These are NOT in the repo (public, and they change every run). Never commit or push from the run.
 Config: D/digest-config.yaml (vendors -> products -> versions; delivery, rules, topics, sources)
   delivery.to is "env:DIGEST_TO": set DIGEST_TO, or copy S/digest-config.local.yaml next to the config.
 State:  S/state.json (last_run, seen lists, eol baseline, watched_versions_hash). Create keys if missing.
