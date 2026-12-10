@@ -1,0 +1,63 @@
+# 4-hourly KEV/CVE alert check -> Slack (#alerts-security). Pure Python, no AI.
+# Secret needed: SLACK_WEBHOOK_URL (Settings > Secrets and variables > Actions). Never echoed.
+name: KEV/CVE alert check
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"        # every 4h at :17 UTC = 2:17, 6:17, 10:17, 14:17, 18:17, 22:17 Brisbane
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "normal = post new hits; dry-run = print only; test = post one test line"
+        type: choice
+        options: [normal, dry-run, test]
+        default: dry-run
+
+permissions:
+  contents: read                  # least privilege: read the repo only, no writes
+
+concurrency:
+  group: alert-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --disable-pip-version-check -q -r requirements.txt
+
+      # Seen-state (CVE ids + dates only) lives in the Actions cache, not in git.
+      - name: Restore seen-state
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: alerts/state
+          key: alert-seen-${{ github.run_id }}
+          restore-keys: alert-seen-
+
+      - name: Run alert check
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          MODE: ${{ github.event.inputs.mode || 'normal' }}
+        run: |
+          case "$MODE" in
+            test)    python3 -I alerts/alert_check.py --test ;;
+            dry-run) python3 -I alerts/alert_check.py --dry-run ;;
+            *)       python3 -I alerts/alert_check.py ;;
+          esac
+
+      - name: Save seen-state
+        if: success() && (github.event.inputs.mode || 'normal') == 'normal'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: alerts/state
+          key: alert-seen-${{ github.run_id }}
