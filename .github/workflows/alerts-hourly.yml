@@ -2,11 +2,11 @@
 #   1. KEV/CVE check  -> #alerts-security  (secret SLACK_WEBHOOK_URL)
 #   2. Outage check   -> #alerts-outages   (secret SLACK_WEBHOOK_OUTAGES)
 # Secrets live in Settings > Secrets and variables > Actions. They are never echoed.
-name: Alert checks (KEV/CVE + outages)
+name: Hourly alerts (KEV/CVE + outages)
 
 on:
   schedule:
-    - cron: "23 * * * *"          # every hour at :23 past (changed from :17 on 10 Dec to re-register the schedule)
+    - cron: "23 * * * *"          # every hour at :23 past (recreated 11 Dec as alerts-hourly.yml: old file never got scheduled runs)
   workflow_dispatch:
     inputs:
       mode:
@@ -24,7 +24,7 @@ permissions:
   contents: read                  # least privilege: read the repo only, no writes
 
 concurrency:
-  group: alert-check
+  group: alerts-hourly
   cancel-in-progress: false
 
 jobs:

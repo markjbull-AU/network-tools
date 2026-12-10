@@ -1,0 +1,17 @@
+# Temporary diagnostic (added 11 Dec 2026): does GitHub run ANY schedule in this repo?
+# Prints one line every 15 minutes. No secrets, no checkout. Delete once schedules are proven to work.
+name: Schedule canary
+
+on:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Schedule canary ran (event ${{ github.event_name }}) at $(date -u +%FT%TZ)"

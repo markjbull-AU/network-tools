@@ -19,7 +19,7 @@ The Slack incoming webhook comes ONLY from the environment variable SLACK_WEBHOO
 (a GitHub Secret in Actions). It is never printed. If it is not set, the run is a dry run:
 lines are printed and the seen-state is not changed.
 
-Runs hourly (see .github/workflows/alert-check.yml).
+Runs hourly (see .github/workflows/alerts-hourly.yml).
 
 Usage:
   python3 -I alerts/alert_check.py [--config PATH] [--state PATH] [--dry-run] [--test]
