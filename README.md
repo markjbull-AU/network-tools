@@ -27,7 +27,7 @@ Runtime files (`state.json`, `latest-digest.html`) are **not** kept here: they c
 
 ### alerts/
 
-Both checks run every hour at :17 past, from one workflow. Manual runs pick a `mode` (`normal`, `dry-run`, `test`) and a `check` (`both`, `kev-cve`, `outages`).
+Both checks run every hour at :23 past, from one workflow. Manual runs pick a `mode` (`normal`, `dry-run`, `test`) and a `check` (`both`, `kev-cve`, `outages`).
 
 | File | Purpose | Slack channel / secret |
 |---|---|---|
