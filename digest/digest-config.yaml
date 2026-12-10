@@ -16,7 +16,7 @@
 # ---------------------------------------------------------------------
 delivery:
   to: env:DIGEST_TO              # real address kept outside the repo (see header)
-  from: connected Gmail
+  from: connected Microsoft 365 (Outlook) - default email for sending; Gmail only as fallback
   schedule: "Daily 2:00 AM Australia/Brisbane (task starts 1:47 AM)"
   subject_prefix: "Daily Network Digest"
   quiet_day_email: true          # short "nothing today" email when nothing qualifies
@@ -329,13 +329,14 @@ sources:
   endoflife: https://raw.githubusercontent.com/endoflife-date/endoflife.date/master/products/
 
   acsc:
-    method: "Gmail - ACSC Alert Service emails forwarded from Outlook"
+    method: "Outlook - ACSC Alert Service emails arrive in Mark's Outlook inbox (Microsoft 365 connector)"
+    outlook_sender: alerts.acsc@contact.asd.gov.au   # Outlook email search by sender (tested 10 Dec 2026); fall back to gmail_query (Outlook rule still forwards a copy to Gmail)
     gmail_query: '("cyber.gov.au" OR "ACSC" OR "Australian Signals Directorate") -subject:"Daily Network Digest"'
     fallback: "WebSearch allowed_domains cyber.gov.au if no emails for 7+ days"
 
   au_incidents:                   # daily: publicised cyber incidents/breaches affecting Australian organisations
     government:
-      - {name: ASD's ACSC, via: "Gmail (see acsc above)"}
+      - {name: ASD's ACSC, via: "Outlook (see acsc above)"}
       - {name: OAIC media centre, url: "https://www.oaic.gov.au/news/media-centre"}   # statements on major breaches, NDB reports
     news:
       - {name: iTnews, rss: "https://www.itnews.com.au/RSS/rss.ashx?type=Category&ID=406"}
@@ -419,4 +420,4 @@ sources:
     soci:
       - {name: CISC SOCI and cyber reforms, url: "https://www.cisc.gov.au/legislation-regulation-and-compliance/cyber-security-legislative-reforms"}
       - "WebSearch allowed_domains [cisc.gov.au, homeaffairs.gov.au]: SOCI Act rules, amendments, consultations"
-    acsc_email: "also count ISM/E8/SOCI items from the ACSC Gmail emails (section 4)"
+    acsc_email: "also count ISM/E8/SOCI items from the ACSC alert emails (section 4)"

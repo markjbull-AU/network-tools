@@ -1,4 +1,4 @@
-# Daily Network Digest - run instructions (v2, 9 Dec 2026; read by the 1:47 AM scheduled run)
+# Daily Network Digest - run instructions (v2.1, 11 Dec 2026: email via Outlook; read by the 1:47 AM scheduled run)
 
 Code + config (D): the digest/ folder of a fresh clone of the network-tools repo (main), e.g. /tmp/network-tools/digest.
 Runtime files (S): /mnt/project-files/daily-digest/ - state.json, latest-digest.html and
@@ -46,9 +46,10 @@ Monthly day: the first weekly_day of each month (weekly_day and Brisbane date da
 - Dedupe with state.seen_bulletins. Per item: cloud, id/CVE, service, severity, what it is, "provider-patched" vs "customer action", link.
 
 ### 4. ASD's ACSC alerts and advisories
-- Gmail search_threads with sources.acsc.gmail_query plus after:<last_run date YYYY/MM/DD>; get_thread each (PLAIN_TEXT): title, level, date, products, cyber.gov.au link.
+- Outlook (Microsoft 365 connector) outlook_email_search with sender = sources.acsc.outlook_sender and afterDateTime = last_run (results may be unsorted; page with nextOffset); read_resource each uri: title, level, date, products, cyber.gov.au link (use the displayed cyber.gov.au/alert/... URL; the href target can be a stale template link).
+- If Outlook search fails: Gmail search_threads with sources.acsc.gmail_query plus after:<last_run date YYYY/MM/DD> (the Outlook rule forwards a copy there); say "ACSC read from Gmail fallback" in the footer.
 - Report all; ones naming a config vendor/product or topic first, marked "Affects your products". Dedupe with state.seen_acsc_msgs.
-- Fallback only if no ACSC email for 7+ days or Gmail fails: WebSearch (extended, allowed_domains ["cyber.gov.au"]); say so in footer.
+- Fallback only if no ACSC email for 7+ days or both Outlook and Gmail fail: WebSearch (extended, allowed_domains ["cyber.gov.au"]); say so in footer.
 
 ### 4a. Australian cyber incidents (sources.au_incidents)
 - WebFetch each news source and the OAIC media centre; keep items after last_run about a specific publicised cyber incident or data breach affecting an Australian organisation (or a government statement about one). Skip vendor press releases, opinion, surveys and overseas-only incidents.
@@ -104,7 +105,8 @@ Monthly day: the first weekly_day of each month (weekly_day and Brisbane date da
 - Dedupe with state.seen_governance. If nothing new: one line "No ISM, Essential Eight or SOCI changes this month."
 
 ## Email
-- Gmail send_message to delivery.to, htmlBody (simple inline-styled HTML, tables OK), subject "Daily Network Digest - <Day DD Mon YYYY>" (+ " - Weekly" on the weekly day, " - Weekly + Monthly" on the monthly day, + " - 🔴 ALERT" if any).
+- Send from Outlook: Microsoft 365 connector outlook_send_mail to delivery.to, bodyType "html" (simple HTML, tables OK; the connector strips <style>, <span> and <img>, so use plain tags and keep inline styles minimal), subject "Daily Network Digest - <Day DD Mon YYYY>" (+ " - Weekly" on the weekly day, " - Weekly + Monthly" on the monthly day, + " - 🔴 ALERT" if any).
+- Only if Outlook send fails: send the same email with Gmail send_message (htmlBody) and post one line in the thread saying Outlook failed.
 - Order: Top 3; 1 KEV; 2 Vendor advisories; 3 Cloud security bulletins; 4 ACSC; 4a Australian incidents; 4b Outages and BGP; [weekly: 6 Cloud what's new; 7 Releases & EoL; 8 Threat intel; 9 Field notices]; [monthly: 10 ISM / Essential Eight / SOCI]; 5 Podcasts; footer (sources checked, anything broken, "ask Claude to update my digest").
 - Empty section = one line. Quiet day (all empty): short "nothing today" email listing what was checked.
 - Never include employer data or secrets.
