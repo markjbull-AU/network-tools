@@ -70,10 +70,12 @@ def kev_hits(c, kev, seen, today):
         if v["dateAdded"] < since or f"{cid}|KEV" in seen:
             continue
         p = c.classify(v["vendorProject"], v["product"])
-        if not p:
+        if not p and not c.vendor_watched(v["vendorProject"]):
             continue
         rec = cve_record(src, cid)
-        p = refine_product(c, p, rec)
+        p = refine_product(c, p, rec) if p else c.classify_record(rec)   # "Multiple Products" -> CVE record
+        if not p:
+            continue
         score, _ = versions.cvss(rec)
         hits = versions.affected_watch(rec, watched) if rec else []
         if score is not None and score < kev_min and not hits:

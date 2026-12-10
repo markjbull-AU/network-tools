@@ -20,13 +20,17 @@ def main():
         if v["dateAdded"] < since:
             continue
         p = c.classify(v["vendorProject"], v["product"])
-        if not p:
+        if not p and not c.vendor_watched(v["vendorProject"]):
             continue
         _, y, n = v["cveID"].split("-")
         try:
             rec = get(f'{src["cve_records"]}{y}/{n[:-3]}xxx/{v["cveID"]}.json')
         except Exception:
             rec = None
+        if not p:   # watched vendor, vague KEV product text (e.g. "Multiple Products"): use the CVE record
+            p = c.classify_record(rec)
+            if not p:
+                continue
         if rec and p["name"].startswith("Other "):   # KEV text is vague (e.g. "Multiple Products"): use the CVE record
             for a in rec["containers"].get("cna", {}).get("affected", []):
                 q = c.classify(a.get("vendor", ""), a.get("product", ""))
