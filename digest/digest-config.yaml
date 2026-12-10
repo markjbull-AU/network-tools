@@ -227,6 +227,33 @@ vendors:
       - name: Claude
         status: in_use                 # claude.ai and the API
 
+  # ---- IaC / automation tools (added 10 Dec 2026) ----
+  - vendor: HashiCorp
+    also_known_as: [hashicorp]
+    other_products: ignore           # only Terraform and its cloud providers (not Vault, Consul, Nomad)
+    psirt: https://discuss.hashicorp.com/c/security
+    products:
+      # providers first: the plain "Terraform" name would also match provider names
+      - name: Terraform AzureRM provider
+        also_known_as: [terraform-provider-azurerm, AzureRM provider]
+        status: in_use                 # lab: Azure hub-spoke (Phase 10)
+      - name: Terraform AWS provider
+        also_known_as: [terraform-provider-aws]
+        status: in_use                 # lab: AWS (Phase 10 B2)
+      - name: Terraform
+        also_known_as: [terraform]
+        status: in_use                 # lab: Terraform CLI
+        endoflife: terraform
+
+  - vendor: Red Hat
+    also_known_as: [IBM, ansible-collections]   # IBM owns Red Hat; Ansible CVEs are filed by Red Hat
+    other_products: ignore           # only Ansible (not RHEL, OpenShift, JBoss ...)
+    psirt: https://access.redhat.com/security/security-updates/
+    products:
+      - name: Ansible
+        also_known_as: [ansible-core, Ansible Automation Platform, AWX]
+        status: interest
+
   - vendor: Amazon Web Services
     also_known_as: [AWS, Amazon]
     other_products: ignore
