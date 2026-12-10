@@ -9,6 +9,7 @@ Config: D/digest-config.yaml (vendors -> products -> versions; delivery, rules, 
 State:  S/state.json (last_run, seen lists, eol baseline, watched_versions_hash). Create keys if missing.
 Window: since state.last_run (or last 24 h). Show times in Brisbane time (AEST, UTC+10).
 Weekly day: config delivery.weekly_day (Monday) - adds the WEEKLY block.
+Monthly day: the first weekly_day of each month (weekly_day and Brisbane date day-of-month <= 7) - also adds the MONTHLY block.
 
 ## 0. Validate the config (always first)
 - python3 -I D/config_lib.py D/digest-config.yaml
@@ -64,6 +65,13 @@ Weekly day: config delivery.weekly_day (Monday) - adds the WEEKLY block.
 - Others: show notes only, say "from show notes", never invent timestamps.
 - 1-3 highlights per episode matched to config topics/vendors; each with "Why it matters to you" (network project specialist; AOS-CX lab; NaC/Ansible/Terraform learning; interview talking points).
 
+### 4b. Big internet and cloud outages, BGP incidents (sources.outages)
+- WebFetch each status feed; keep incidents (not scheduled maintenance) started or updated since last_run that meet sources.outages.big_means.
+- WebFetch the BGP/analysis sources; WebSearch (standard) sources.outages.news_search for the last 24 h.
+- One row per event: Provider/network | What happened | Regions (flag Australian regions) | Start-end (Brisbane time, "ongoing" if open) | Status | Link.
+- Dedupe with state.seen_outages = {event key: last status}; show again only if status changed (e.g. resolved, root cause published), marked "Update".
+- Max sources.outages.max_items. If nothing: one line "No major outages or BGP incidents."
+
 ## WEEKLY BLOCK (only on delivery.weekly_day)
 
 ### 6. Cloud what's new (networking, security, IaC) - last 7 days
@@ -76,9 +84,28 @@ Weekly day: config delivery.weekly_day (Monday) - adds the WEEKLY block.
 - Report new_releases and eol_soon (rules.eol_warning_days). Mark in_use products first.
 - WebSearch each sources.weekly_release_web_check line for the last 7 days; dedupe with state.seen_releases.
 
+### 8. Threat intel: attacks on network edge devices (sources.threat_intel)
+- WebFetch each feed; posts from the last 7 days.
+- A short paragraph (3-5 sentences): which edge devices (sources.threat_intel.edge_devices) threat actors are targeting this week, how (initial access, persistence, exploit or credential use) and the practical takeaway for a network engineer. Cite posts inline.
+- Then a table of reports that name an in_use product only: Report | Actor | in_use product | What they do | Link. If none: one line "No reports naming your in-use products."
+- Dedupe with state.seen_threat_intel (post URLs).
+
+### 9. Vendor field notices and bug advisories (in_use products only, sources.field_notices)
+- For each vendor in sources.field_notices.web_search_domains with an in_use product: WebSearch the product name + "field notice OR advisory OR known issue OR certificate expir" for the last 7 days with those allowed_domains.
+- Claude Code: fetch anthropic_changelog; report only breaking changes, regressions or security fixes in the last 7 days.
+- Non-CVE items only (CVEs are sections 1-2). Columns: Product | Notice | Affects | Action | Link. Dedupe with state.seen_field_notices.
+- If none: one line "No field notices for your in-use products."
+
+## MONTHLY BLOCK (only on the first weekly_day of the month)
+
+### 10. ASD ISM, Essential Eight and SOCI changes (sources.au_governance)
+- WebSearch each au_governance search line for the last month (cyber.gov.au blocks direct fetch); WebFetch the CISC page; include ISM/E8/SOCI items from ACSC emails since the last monthly run.
+- Per item: Framework (ISM / Essential Eight / SOCI) | What changed (1-2 lines) | Effective date | What it means for network work (controls, logging, MFA, patching, critical infrastructure obligations) | Link.
+- Dedupe with state.seen_governance. If nothing new: one line "No ISM, Essential Eight or SOCI changes this month."
+
 ## Email
-- Gmail send_message to delivery.to, htmlBody (simple inline-styled HTML, tables OK), subject "Daily Network Digest - <Day DD Mon YYYY>" (+ " - Weekly" on the weekly day, + " - 🔴 ALERT" if any).
-- Order: Top 3; 1 KEV; 2 Vendor advisories; 3 Cloud security bulletins; 4 ACSC; 4a Australian incidents; [weekly: 6 Cloud what's new; 7 Releases & EoL]; 5 Podcasts; footer (sources checked, anything broken, "ask Claude to update my digest").
+- Gmail send_message to delivery.to, htmlBody (simple inline-styled HTML, tables OK), subject "Daily Network Digest - <Day DD Mon YYYY>" (+ " - Weekly" on the weekly day, " - Weekly + Monthly" on the monthly day, + " - 🔴 ALERT" if any).
+- Order: Top 3; 1 KEV; 2 Vendor advisories; 3 Cloud security bulletins; 4 ACSC; 4a Australian incidents; 4b Outages and BGP; [weekly: 6 Cloud what's new; 7 Releases & EoL; 8 Threat intel; 9 Field notices]; [monthly: 10 ISM / Essential Eight / SOCI]; 5 Podcasts; footer (sources checked, anything broken, "ask Claude to update my digest").
 - Empty section = one line. Quiet day (all empty): short "nothing today" email listing what was checked.
 - Never include employer data or secrets.
 
