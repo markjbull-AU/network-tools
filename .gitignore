@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- network-tools: runtime and personal files (never commit) ----
+*.local.yaml
+digest/state.json
+digest/latest-digest.html
+digest/backup/
+.env
