@@ -17,7 +17,7 @@
 delivery:
   to: env:DIGEST_TO              # real address kept outside the repo (see header)
   from: connected Gmail
-  schedule: "Daily 6:00 AM Australia/Brisbane"
+  schedule: "Daily 2:00 AM Australia/Brisbane (task starts 1:47 AM)"
   subject_prefix: "Daily Network Digest"
   quiet_day_email: true          # short "nothing today" email when nothing qualifies
   weekly_day: Monday             # releases/EoL + cloud what's new only appear on this day

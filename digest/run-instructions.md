@@ -1,4 +1,4 @@
-# Daily Network Digest - run instructions (v2, 9 Dec 2026; read by the 5:47 AM scheduled run)
+# Daily Network Digest - run instructions (v2, 9 Dec 2026; read by the 1:47 AM scheduled run)
 
 Code + config (D): the digest/ folder of a fresh clone of the network-tools repo (main), e.g. /tmp/network-tools/digest.
 Runtime files (S): /mnt/project-files/daily-digest/ - state.json, latest-digest.html and
