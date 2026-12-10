@@ -109,7 +109,20 @@ Monthly day: the first weekly_day of each month (weekly_day and Brisbane date da
 - Empty section = one line. Quiet day (all empty): short "nothing today" email listing what was checked.
 - Never include employer data or secrets.
 
+## Slack copy (after the email; only if delivery.slack_channel resolves)
+- Read the resolved channel ID with config_lib (python3 -I -c "import sys; sys.path.insert(0,'D'); import config_lib; print(config_lib.load('D/digest-config.yaml').raw['delivery']['slack_channel'])"). Empty = skip Slack and say "Slack copy skipped: no channel set" in the footer.
+- Post with the Slack connector (mcp__Slack__slack_send_message). Never use or store a webhook here, and never put the channel ID in the repo.
+- Main post (short, phone-friendly, max ~10 lines):
+  `📰 *Daily Network Digest, <Day DD Mon>*` + labels ` · 📅 Weekly` / ` · 🗓 Monthly` on those days, then counts `🔴 n ALERT  🟠 n WARNING` (from sections 1-2).
+  Then 3-5 bullets = the email's Top 3 plus any ALERT/WARNING rows and big outages, each one line with a link. Quiet day: one line "Quiet day - nothing qualified" + what was checked.
+- Thread reply (thread_ts = main post ts): the full digest as Slack markdown, one reply per group to stay under 5,000 characters per message:
+  1) Security: sections 1-4 (KEV, vendor advisories, cloud bulletins, ACSC); 2) 4a AU incidents + 4b Outages/BGP;
+  3) on weekly days `📅 Weekly`: 6-9; 4) on monthly days `🗓 Monthly`: 10; 5) 5 Podcasts + footer.
+  Use short tables or bullets with links; empty sections = one line. Same content as the email - no extra items.
+- CONFIG ERROR day: read delivery.slack_channel straight from S/digest-config.local.yaml and post only "⚠️ Daily Network Digest - CONFIG ERROR" + the error lines (no thread).
+- If the Slack post fails, the email still counts; note it in the thread message (see below).
+
 ## After sending
 - Update S/state.json: last_run (ISO UTC), seen lists (keep last 300 each).
 - Save the email HTML to S/latest-digest.html.
-- Thread: no message on success; one short message if a source broke or the config was invalid.
+- Thread: no message on success; one short message if a source broke, the config was invalid, or the Slack copy failed.

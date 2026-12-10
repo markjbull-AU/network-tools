@@ -24,8 +24,8 @@ class ConfigError(Exception):
 
 LOCAL_FILE = "digest-config.local.yaml"
 
-def resolve_to(value, cfg_path):
-    """Return the real delivery address (or "" if it can't be found)."""
+def resolve_to(value, cfg_path, key="to"):
+    """Return the real value of delivery.<key> (or "" if it can't be found)."""
     value = str(value or "").strip()
     if not value.startswith("env:"):
         return value
@@ -35,7 +35,7 @@ def resolve_to(value, cfg_path):
     local = os.path.join(os.path.dirname(os.path.abspath(cfg_path)), LOCAL_FILE)
     if os.path.exists(local):
         try:
-            return str(((yaml.safe_load(open(local)) or {}).get("delivery") or {}).get("to", "")).strip()
+            return str(((yaml.safe_load(open(local)) or {}).get("delivery") or {}).get(key, "")).strip()
         except Exception:
             return ""
     return ""
@@ -56,6 +56,12 @@ def load(path, require_delivery=True):
     for line_no, line in enumerate(raw.splitlines(), 1):
         if IP_RX.search(line.split("#")[0]) and "http" not in line and "versions" not in line:
             errs.append(f"Line {line_no}: looks like an IP address - generic config only, remove it")
+    if require_delivery and isinstance(cfg.get("delivery"), dict) and "slack_channel" in cfg["delivery"]:
+        # optional: Slack copy of the digest. Unresolved = "" (run skips Slack and says so in the footer)
+        ch = resolve_to(cfg["delivery"]["slack_channel"], path, "slack_channel")
+        if ch and not re.fullmatch(r"[CG][A-Z0-9]{8,}", ch):
+            errs.append("delivery.slack_channel must resolve to a Slack channel ID like C0123456789")
+        cfg["delivery"]["slack_channel"] = ch
     if require_delivery and isinstance(cfg.get("delivery"), dict):
         spec = cfg["delivery"].get("to", "")
         cfg["delivery"]["to"] = resolve_to(spec, path)

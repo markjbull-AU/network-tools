@@ -7,7 +7,8 @@
 # GENERIC ONLY: vendor/product names and version numbers. Never add
 # employer names, sites, hostnames, IPs or secrets.
 # PUBLIC REPO: no email addresses or personal details in this file.
-#   delivery.to is read from env var DIGEST_TO, or from
+#   delivery.to / delivery.slack_channel are read from env vars DIGEST_TO /
+#   DIGEST_SLACK_CHANNEL, or from
 #   digest-config.local.yaml next to this file (git-ignored).
 # =====================================================================
 
@@ -17,6 +18,8 @@
 delivery:
   to: env:DIGEST_TO              # real address kept outside the repo (see header)
   from: connected Gmail
+  slack_channel: env:DIGEST_SLACK_CHANNEL   # optional Slack copy of the digest; channel ID kept outside the repo like the address
+  slack_via: Slack connector (posts as the connected user)
   schedule: "Daily 6:00 AM Australia/Brisbane"
   subject_prefix: "Daily Network Digest"
   quiet_day_email: true          # short "nothing today" email when nothing qualifies
