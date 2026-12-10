@@ -8,7 +8,7 @@ Generic only: vendor and product names, public feeds and version numbers. No emp
 | Folder | What it is | Status |
 |---|---|---|
 | `digest/` | Daily Network Digest: Python checks + config read by a scheduled Claude task each morning | In use |
-| `alerts/` | 4-hourly CVE/KEV alert check (Python on GitHub Actions, no AI), posting to Slack | New |
+| `alerts/` | Hourly CVE/KEV and provider-outage alert checks (Python on GitHub Actions, no AI), posting to Slack | In use |
 
 ### digest/
 
@@ -27,12 +27,17 @@ Runtime files (`state.json`, `latest-digest.html`) are **not** kept here: they c
 
 ### alerts/
 
-| File | Purpose |
-|---|---|
-| `alert_check.py` | Matches new CISA KEV entries and newly published CVEs against `digest/digest-config.yaml`, posts only NEW hits to Slack |
-| `../.github/workflows/alert-check.yml` | Runs it every 4 hours (and on demand: `normal`, `dry-run` or `test`) |
+Both checks run every hour at :17 past, from one workflow. Manual runs pick a `mode` (`normal`, `dry-run`, `test`) and a `check` (`both`, `kev-cve`, `outages`).
 
-What gets alerted, one line per hit:
+| File | Purpose | Slack channel / secret |
+|---|---|---|
+| `alert_check.py` | New CISA KEV entries and newly published CVEs matched against `digest/digest-config.yaml` | #alerts-security / `SLACK_WEBHOOK_URL` |
+| `outage_check.py` | New incidents on the status feeds in `sources.outages.status_feeds` (AWS, Azure, Google Cloud, Microsoft 365, Cloudflare, Claude) | #alerts-outages / `SLACK_WEBHOOK_OUTAGES` |
+| `slack_post.py` | Posts to a webhook read from an environment variable; never prints the URL | |
+| `test_outage_check.py` | Offline test with made-up feeds: `python3 -I alerts/test_outage_check.py` | |
+| `../.github/workflows/alert-check.yml` | The hourly workflow | |
+
+KEV/CVE flags, one line per hit:
 
 | Flag | Meaning |
 |---|---|
@@ -40,11 +45,13 @@ What gets alerted, one line per hit:
 | 🟠 | On CISA KEV for a vendor/product you watch |
 | 🟡 | Not on KEV, but one of your watched versions is affected with CVSS >= `rules.flag_min_cvss` |
 
-Example: `🔴 CVE-2026-12345, HPE Aruba Networking AOS-CX, KEV, affects AOS-CX 10.16.1060, CVSS 9.8, fix by 2026-12-31, https://nvd.nist.gov/vuln/detail/CVE-2026-12345`
+Outage lines: 🌐 once when an incident starts, ✅ once when it is resolved. Only incidents that are in an Australian region, multi-region/global, on an `in_use` product (e.g. Claude), or on the Azure / Microsoft 365 public status pages (which only list widespread issues). Scheduled maintenance is skipped.
 
-- The Slack incoming webhook is read only from the GitHub Secret `SLACK_WEBHOOK_URL`. It is never printed or committed.
-- Seen-state (CVE ids and dates only) lives in the GitHub Actions cache, so nothing is committed back to the repo. If the cache is lost, at most the last few days of hits are posted again.
-- Without `SLACK_WEBHOOK_URL` the script is a dry run: `python3 -I alerts/alert_check.py --dry-run`.
+Example: `🌐 AWS ap-southeast-2: Increased API Error Rates (started Thu 17:00 Brisbane; AU region)`
+
+- Webhooks are read only from GitHub Secrets. They are never printed or committed.
+- Seen-state (public CVE ids, incident keys and times only) lives in the GitHub Actions cache, so nothing is committed back. If the cache is lost, a few recent alerts may be posted again (open incidents from the last 24 hours, KEV hits from the last 3 days).
+- Without a webhook secret a script is a dry run, e.g. `python3 -I alerts/outage_check.py --dry-run`.
 - The workflow has `contents: read` only, and actions are pinned to commit SHAs.
 
 ## Quick start

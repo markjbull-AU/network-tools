@@ -1,17 +1,24 @@
-# 4-hourly KEV/CVE alert check -> Slack (#alerts-security). Pure Python, no AI.
-# Secret needed: SLACK_WEBHOOK_URL (Settings > Secrets and variables > Actions). Never echoed.
-name: KEV/CVE alert check
+# Hourly alert checks -> Slack. Pure Python, no AI.
+#   1. KEV/CVE check  -> #alerts-security  (secret SLACK_WEBHOOK_URL)
+#   2. Outage check   -> #alerts-outages   (secret SLACK_WEBHOOK_OUTAGES)
+# Secrets live in Settings > Secrets and variables > Actions. They are never echoed.
+name: Alert checks (KEV/CVE + outages)
 
 on:
   schedule:
-    - cron: "17 */4 * * *"        # every 4h at :17 UTC = 2:17, 6:17, 10:17, 14:17, 18:17, 22:17 Brisbane
+    - cron: "17 * * * *"          # every hour at :17 past
   workflow_dispatch:
     inputs:
       mode:
-        description: "normal = post new hits; dry-run = print only; test = post one test line"
+        description: "normal = post new hits; dry-run = print only; test = post one test line per channel"
         type: choice
         options: [normal, dry-run, test]
         default: dry-run
+      check:
+        description: "Which check to run"
+        type: choice
+        options: [both, kev-cve, outages]
+        default: both
 
 permissions:
   contents: read                  # least privilege: read the repo only, no writes
@@ -24,6 +31,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      MODE: ${{ github.event.inputs.mode || 'normal' }}
+      CHECK: ${{ github.event.inputs.check || 'both' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
@@ -36,7 +46,7 @@ jobs:
       - name: Install dependencies
         run: pip install --disable-pip-version-check -q -r requirements.txt
 
-      # Seen-state (CVE ids + dates only) lives in the Actions cache, not in git.
+      # Seen-state (public CVE ids / incident keys and dates only) lives in the Actions cache, not in git.
       - name: Restore seen-state
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with:
@@ -44,10 +54,12 @@ jobs:
           key: alert-seen-${{ github.run_id }}
           restore-keys: alert-seen-
 
-      - name: Run alert check
+      - name: KEV/CVE check
+        id: kev
+        if: env.CHECK != 'outages'
+        continue-on-error: true   # one check failing must not stop the other; the last step fails the run
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          MODE: ${{ github.event.inputs.mode || 'normal' }}
         run: |
           case "$MODE" in
             test)    python3 -I alerts/alert_check.py --test ;;
@@ -55,9 +67,32 @@ jobs:
             *)       python3 -I alerts/alert_check.py ;;
           esac
 
+      - name: Outage check
+        id: outages
+        if: env.CHECK != 'kev-cve'
+        continue-on-error: true
+        env:
+          SLACK_WEBHOOK_OUTAGES: ${{ secrets.SLACK_WEBHOOK_OUTAGES }}
+        run: |
+          case "$MODE" in
+            test)    python3 -I alerts/outage_check.py --test ;;
+            dry-run) python3 -I alerts/outage_check.py --dry-run ;;
+            *)       python3 -I alerts/outage_check.py ;;
+          esac
+
+      # Each script saves its state only after a good Slack post, so saving here is always safe.
       - name: Save seen-state
-        if: success() && (github.event.inputs.mode || 'normal') == 'normal'
+        if: env.MODE == 'normal' && hashFiles('alerts/state/*.json') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with:
           path: alerts/state
           key: alert-seen-${{ github.run_id }}
+
+      - name: Fail the run if a check failed
+        if: steps.kev.outcome == 'failure' || steps.outages.outcome == 'failure'
+        env:
+          KEV: ${{ steps.kev.outcome }}
+          OUT: ${{ steps.outages.outcome }}
+        run: |
+          echo "KEV/CVE check: $KEV, outage check: $OUT"
+          exit 1

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""4-hourly KEV/CVE alert check -> Slack. Pure Python, no AI.
+"""Hourly KEV/CVE alert check -> Slack. Pure Python, no AI.
 
 What it does (each run):
   1. Reads what you watch from digest/digest-config.yaml (vendors -> products -> versions).
@@ -19,20 +19,24 @@ The Slack incoming webhook comes ONLY from the environment variable SLACK_WEBHOO
 (a GitHub Secret in Actions). It is never printed. If it is not set, the run is a dry run:
 lines are printed and the seen-state is not changed.
 
+Runs hourly (see .github/workflows/alert-check.yml).
+
 Usage:
   python3 -I alerts/alert_check.py [--config PATH] [--state PATH] [--dry-run] [--test]
     --dry-run  print what would be posted, do not post, do not save state
     --test     post one test line to Slack (checks the webhook), nothing else
 """
-import argparse, concurrent.futures as cf, datetime as dt, json, os, sys, urllib.error, urllib.request
+import argparse, concurrent.futures as cf, datetime as dt, json, os, sys, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "digest"))
+sys.path.insert(0, HERE)
 import config_lib, versions  # noqa: E402  (reused from the digest)
+import slack_post  # noqa: E402
 
 KEV_DAYS = 3          # look-back for KEV dateAdded (overlap is fine: seen-state dedupes)
-CVE_HOURS = 12        # look-back for newly published CVEs (runs are every 4h)
+CVE_HOURS = 12        # look-back for newly published CVEs (runs are hourly; overlap is fine)
 KEEP_DAYS = 90        # forget seen CVE ids after this many days
 MAX_LINES = 25        # cap one Slack message; the rest are summarised
 UA = {"User-Agent": "network-tools-alert-check"}
@@ -129,22 +133,7 @@ def sort_key(h):
     return (0 if h["kev"] and h["hits"] else 1 if h["kev"] else 2, -(h["cvss"] or 0), h["cve"])
 
 def post_slack(text):
-    """POST to the webhook from SLACK_WEBHOOK_URL. Never prints the URL."""
-    url = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
-    if not url:
-        raise RuntimeError("SLACK_WEBHOOK_URL is not set")
-    if not url.startswith("https://hooks.slack.com/"):
-        raise RuntimeError("SLACK_WEBHOOK_URL does not look like a Slack incoming webhook")
-    req = urllib.request.Request(url, data=json.dumps({"text": text}).encode(),
-                                 headers={"Content-Type": "application/json", **UA}, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            if r.status != 200:
-                raise RuntimeError(f"Slack answered HTTP {r.status}")
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"Slack answered HTTP {e.code}") from None
-    except urllib.error.URLError as e:
-        raise RuntimeError(f"Could not reach Slack ({type(e.reason).__name__})") from None
+    slack_post.post(text, "SLACK_WEBHOOK_URL")
 
 def load_state(path):
     try:
