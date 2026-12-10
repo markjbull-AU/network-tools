@@ -1,0 +1,2 @@
+# Python 3.10+. Everything else used is the standard library.
+PyYAML>=6.0

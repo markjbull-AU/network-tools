@@ -1,0 +1,334 @@
+# =====================================================================
+# Daily Network Digest - configuration (v2, 9 Dec 2026; Anthropic + Copilot added)
+# Reads like an inventory: VENDOR -> PRODUCT -> (optional) VERSIONS.
+# Edit by hand or ask Claude: "add PAN-OS 11.2.* to my digest".
+# The config is checked before every run. If it's broken you get a
+# short "config error" email instead of a digest.
+# GENERIC ONLY: vendor/product names and version numbers. Never add
+# employer names, sites, hostnames, IPs or secrets.
+# PUBLIC REPO: no email addresses or personal details in this file.
+#   delivery.to is read from env var DIGEST_TO, or from
+#   digest-config.local.yaml next to this file (git-ignored).
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# 1. DELIVERY
+# ---------------------------------------------------------------------
+delivery:
+  to: env:DIGEST_TO              # real address kept outside the repo (see header)
+  from: connected Gmail
+  schedule: "Daily 6:00 AM Australia/Brisbane"
+  subject_prefix: "Daily Network Digest"
+  quiet_day_email: true          # short "nothing today" email when nothing qualifies
+  weekly_day: Monday             # releases/EoL + cloud what's new only appear on this day
+
+# ---------------------------------------------------------------------
+# 2. RULES
+# ---------------------------------------------------------------------
+rules:
+  # What each product status shows:
+  #   in_use   = you run it (lab or job): High + Critical (CVSS >= 7), on KEV or not
+  #   interest = you follow it: only CVEs on CISA KEV (High+) or Critical (CVSS >= 9)
+  in_use_min_cvss: 7.0
+  interest_min_cvss: 9.0
+  kev_min_cvss: 7.0
+  # Version flags (only for products with versions listed):
+  #   ALERT   = your version is affected AND on CISA KEV (actively exploited)
+  #   WARNING = your version is affected AND CVSS >= 7.0, not on KEV
+  # Flagged rows are listed first.
+  flag_min_cvss: 7.0
+  eol_warning_days: 90           # weekly: warn when a release train reaches end-of-support/life within this many days
+  max_cloud_items_per_provider: 5
+
+# ---------------------------------------------------------------------
+# 3. VENDORS -> PRODUCTS -> VERSIONS
+#   vendor:      name; also_known_as = other spellings used in CVE/KEV data (optional)
+#   other_products: interest | ignore   (catch-all for this vendor's products not listed below)
+#   psirt:       vendor security advisory page (for reference and links)
+#   products:
+#     name:        product name as vendors write it; also_known_as for other spellings (optional)
+#     status:      in_use | interest
+#     versions:    exact builds ("10.16.1060") or trains ("11.2.*") - optional
+#     endoflife:   endoflife.date ID - optional (weekly release/EoL check)
+#     release_notes: URL - optional
+# ---------------------------------------------------------------------
+vendors:
+  - vendor: HPE Aruba Networking
+    also_known_as: [Aruba, Hewlett Packard Enterprise, HPE]
+    other_products: ignore           # HPE also makes servers/storage; only the products below count
+    psirt: https://www.arubanetworks.com/support-services/security-bulletins/
+    products:
+      - name: AOS-CX
+        also_known_as: [ArubaOS-CX]
+        status: in_use                 # home lab
+        versions: ["10.16.1060"]
+        release_notes: https://arubanetworking.hpe.com/techdocs/AOS-CX/Consolidated_RNs/HTML-6000/Content/home.htm
+      - name: ArubaOS
+        also_known_as: [AOS-8, AOS-10, AOS 8, AOS 10]
+        status: interest
+      - name: ClearPass Policy Manager
+        also_known_as: [ClearPass]
+        status: interest
+      - name: AOS-Switch
+        also_known_as: [ArubaOS-Switch, ProCurve]
+        status: interest
+      - name: EdgeConnect SD-WAN
+        also_known_as: [EdgeConnect, Silver Peak]
+        status: interest
+      - name: Aruba Instant
+        also_known_as: [Instant AP, InstantOS]
+        status: interest
+
+  - vendor: Cisco
+    other_products: interest
+    psirt: https://sec.cloudapps.cisco.com/security/center/publicationListing.x
+    products:
+      - name: IOS XE
+        status: interest
+        endoflife: cisco-ios-xe
+      - name: NX-OS
+        status: interest
+      - name: Adaptive Security Appliance
+        also_known_as: [ASA]
+        status: interest
+      - name: Firepower Threat Defense
+        also_known_as: [FTD, Secure Firewall Threat Defense]
+        status: interest
+      - name: Identity Services Engine
+        also_known_as: [ISE]
+        status: interest
+
+  - vendor: Palo Alto Networks
+    also_known_as: [Palo Alto, palo_alto]
+    other_products: interest
+    psirt: https://security.paloaltonetworks.com/
+    products:
+      - name: PAN-OS
+        status: interest
+        endoflife: pan-os
+        release_notes: https://docs.paloaltonetworks.com/ngfw/release-notes
+      - name: GlobalProtect
+        status: interest
+      - name: Prisma Access
+        status: interest
+
+  - vendor: Citrix
+    also_known_as: [NetScaler, Cloud Software Group]
+    other_products: ignore           # Citrix VDI products not watched
+    psirt: https://support.citrix.com/securitybulletins
+    products:
+      - name: NetScaler ADC
+        also_known_as: [Citrix ADC]
+        status: interest
+      - name: NetScaler Gateway
+        also_known_as: [Citrix Gateway]
+        status: interest
+
+  - vendor: F5
+    other_products: interest
+    psirt: https://my.f5.com/manage/s/article/K4602
+    products:
+      - name: BIG-IP
+        status: interest
+        endoflife: big-ip
+
+  - vendor: Fortinet
+    other_products: interest
+    psirt: https://fortiguard.fortinet.com/psirt
+    products:
+      - name: FortiOS
+        also_known_as: [FortiGate]
+        status: interest
+        endoflife: fortios
+      - name: FortiManager
+        status: interest
+      - name: FortiAnalyzer
+        status: interest
+      - name: FortiProxy
+        status: interest
+
+  - vendor: Zscaler
+    other_products: interest
+    psirt: https://trust.zscaler.com/
+    products:
+      - name: Zscaler Internet Access
+        also_known_as: [ZIA]
+        status: interest
+      - name: Zscaler Private Access
+        also_known_as: [ZPA]
+        status: interest
+      - name: Client Connector
+        status: interest
+
+  - vendor: Check Point
+    also_known_as: [checkpoint]
+    other_products: interest
+    psirt: https://support.checkpoint.com/
+    products:
+      - name: Quantum Security Gateway
+        also_known_as: [Gaia, Quantum Gateway]
+        status: interest
+      - name: Quantum Security Management
+        also_known_as: [SmartConsole]
+        status: interest
+      - name: Harmony SASE
+        status: interest
+
+  - vendor: HPE Juniper Networking
+    also_known_as: [Juniper, Juniper Networks]
+    other_products: interest
+    psirt: https://supportportal.juniper.net/
+    products:
+      - name: Junos OS
+        also_known_as: [Junos]
+        status: interest
+      - name: Session Smart Router
+        also_known_as: [Session Smart Conductor]
+        status: interest
+      - name: Mist AI
+        also_known_as: [Mist Edge, Mist WAN]
+        status: interest
+
+  - vendor: Microsoft
+    also_known_as: [Azure]
+    other_products: ignore           # only Azure networking + Copilot, not Windows/Office
+    psirt: https://msrc.microsoft.com/update-guide
+    products:
+      - {name: Azure Firewall, status: interest}
+      - {name: Azure Front Door, status: interest}
+      - {name: Azure Application Gateway, status: interest}
+      - {name: Azure VPN Gateway, status: interest}
+      - {name: Azure ExpressRoute, also_known_as: [ExpressRoute], status: interest}
+      - {name: Azure Load Balancer, status: interest}
+      - {name: Azure Virtual Network, also_known_as: [VNet], status: interest}
+      - {name: Azure Virtual WAN, status: interest}
+      - {name: Azure DNS, status: interest}
+      - {name: Azure Private Link, status: interest}
+      - {name: Azure Bastion, status: interest}
+      - {name: Azure Network Watcher, status: interest}
+      # Copilot (AI assistants) - added 9 Dec 2026
+      - {name: Microsoft 365 Copilot, also_known_as: [M365 Copilot, Copilot Chat, Business Chat], status: interest}
+      - {name: Copilot Studio, status: interest}
+      - {name: GitHub Copilot, status: interest}
+      - {name: Microsoft Copilot, also_known_as: [Copilot], status: interest}   # catch-all for other Copilot apps
+
+  - vendor: Anthropic
+    also_known_as: [anthropics]
+    other_products: interest         # e.g. Anthropic's MCP reference servers, SDKs
+    psirt: https://www.anthropic.com/security
+    products:
+      - name: Claude Code
+        also_known_as: [claude-code]
+        status: in_use                 # you use it
+      - name: Claude Desktop
+        also_known_as: [Claude for Desktop, Claude app]
+        status: in_use
+      - name: Claude
+        status: in_use                 # claude.ai and the API
+
+  - vendor: Amazon Web Services
+    also_known_as: [AWS, Amazon]
+    other_products: ignore
+    psirt: https://aws.amazon.com/security/security-bulletins/
+    products:
+      - {name: Amazon VPC, also_known_as: [VPC], status: interest}
+      - {name: AWS Transit Gateway, also_known_as: [Transit Gateway], status: interest}
+      - {name: AWS Cloud WAN, status: interest}
+      - {name: AWS Site-to-Site VPN, also_known_as: [AWS VPN, Client VPN], status: interest}
+      - {name: AWS Direct Connect, status: interest}
+      - {name: Elastic Load Balancing, also_known_as: [ELB], status: interest}
+      - {name: Amazon Route 53, also_known_as: [Route 53, Route53], status: interest}
+      - {name: AWS Network Firewall, status: interest}
+      - {name: AWS WAF, status: interest}
+      - {name: AWS Shield, status: interest}
+      - {name: Amazon CloudFront, also_known_as: [CloudFront], status: interest}
+
+  - vendor: Google Cloud
+    also_known_as: [Google]
+    other_products: ignore           # not Chrome/Android/Pixel
+    psirt: https://cloud.google.com/support/bulletins
+    products:
+      - {name: Cloud VPC, also_known_as: [Virtual Private Cloud], status: interest}
+      - {name: Cloud VPN, status: interest}
+      - {name: Cloud Interconnect, status: interest}
+      - {name: Cloud Load Balancing, status: interest}
+      - {name: Cloud Armor, status: interest}
+      - {name: Cloud DNS, status: interest}
+      - {name: Cloud NAT, status: interest}
+      - {name: Cloud CDN, status: interest}
+      - {name: Cloud NGFW, also_known_as: [Cloud Firewall], status: interest}
+      - {name: Network Connectivity Center, status: interest}
+
+# ---------------------------------------------------------------------
+# 4. TOPICS (used to pick podcast highlights and ACSC/cloud items)
+# ---------------------------------------------------------------------
+topics:
+  - Network automation, Network as Code (NaC), source of truth
+  - Ansible, AWX / Red Hat AAP
+  - Terraform / OpenTofu, Infrastructure as Code
+  - CI/CD, GitOps, pull requests, pipeline testing
+  - Certificate lifecycle (PKI, ACME, cert expiry, short-lived certs)
+  - Wireless / Wi-Fi (Aruba, Wi-Fi 6E/7, RF design)
+  - OT / SCADA / ICS security
+  - Firewalls, SASE/SSE, Zero Trust, VPN, load balancers
+  - Network engineer careers and role skills
+  - AI for network operations (AgenticOps, AIOps)
+  - AI agents and assistants (Claude, Claude Code, Microsoft Copilot, MCP servers) - features, security and use in network work
+
+# ---------------------------------------------------------------------
+# 5. SOURCES
+# ---------------------------------------------------------------------
+sources:
+  kev: https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json
+  cve_records: https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/   # every vendor's CVEs (PSIRT), with CVSS and affected versions
+  endoflife: https://raw.githubusercontent.com/endoflife-date/endoflife.date/master/products/
+
+  acsc:
+    method: "Gmail - ACSC Alert Service emails forwarded from Outlook"
+    gmail_query: '("cyber.gov.au" OR "ACSC" OR "Australian Signals Directorate") -subject:"Daily Network Digest"'
+    fallback: "WebSearch allowed_domains cyber.gov.au if no emails for 7+ days"
+
+  au_incidents:                   # daily: publicised cyber incidents/breaches affecting Australian organisations
+    government:
+      - {name: ASD's ACSC, via: "Gmail (see acsc above)"}
+      - {name: OAIC media centre, url: "https://www.oaic.gov.au/news/media-centre"}   # statements on major breaches, NDB reports
+    news:
+      - {name: iTnews, rss: "https://www.itnews.com.au/RSS/rss.ashx?type=Category&ID=406"}
+      - {name: Cyber Daily, url: "https://www.cyberdaily.au/news"}
+      - {name: SecurityBrief Australia, url: "https://securitybrief.com.au/sitemap-news.xml"}   # many vendor press releases - incidents only
+    max_items: 5
+
+  podcasts:
+    feeds:
+      - {name: Heavy Networking, rss: "https://feeds.packetpushers.net/PacketPushersWeeklyPodcast", transcript: show notes only}
+      - {name: Heavy Wireless, rss: "https://feeds.packetpushers.net/heavywireless", transcript: show notes only}
+      - {name: Network Automation Nerds, rss: "https://feeds.packetpushers.net/network-automation-nerds", transcript: show notes only}
+      - {name: Packet Protector, rss: "https://feeds.packetpushers.net/packet-protector", transcript: show notes only}
+      - {name: Beers with Talos, rss: "https://rss.buzzsprout.com/2033817.rss", transcript: show notes only}
+      - {name: Security Now, rss: "https://feeds.twit.tv/sn.xml", transcript: "https://twit.tv/posts/transcripts/security-now-NNNN-transcript ([HH:MM:SS]); fallback https://www.grc.com/sn/sn-NNNN.htm"}
+
+  cloud_security_bulletins:       # daily; Microsoft/AWS/Google products above + these identity/crypto services
+    azure: "CVE records (psirt_check.py --all-severities, Microsoft products above)"
+    aws: https://aws.amazon.com/security/security-bulletins/rss/feed/
+    gcp: https://docs.cloud.google.com/feeds/google-cloud-security-bulletins.xml
+    extra_services: [Key Vault, KMS, Private CA, Certificate Manager, Entra, IAM, Secrets Manager, Security Command Center, GuardDuty, Defender, Sentinel]
+
+  cloud_whats_new:                # weekly (Monday)
+    azure: https://www.microsoft.com/releasecommunications/api/v2/azure/rss
+    aws: https://aws.amazon.com/about-aws/whats-new/recent/feed/
+    gcp: https://docs.cloud.google.com/feeds/gcp-release-notes.xml
+    skip_status: ["In development"]
+    keywords: >-
+      network|virtual network|vnet|vpc|subnet|peering|private link|privatelink|private endpoint|
+      expressroute|direct connect|interconnect|vpn|gateway|transit gateway|cloud wan|virtual wan|
+      route ?53|dns|load balanc|application gateway|front door|cloudfront|cdn|traffic manager|
+      firewall|waf|ddos|nat|bastion|network watcher|flow log|ipv6|bgp|sd-wan|
+      security|defender|sentinel|guardduty|security hub|key vault|kms|certificate|private ca|tls|
+      post-quantum|entra|identity|iam|zero trust|
+      terraform|bicep|cloudformation|ansible|infrastructure as code|policy as code|devops|github actions
+
+  weekly_release_web_check:       # products not on endoflife.date, checked Mondays by web search
+    - "HPE Aruba AOS-CX new software release / end of support"
+    - "NetScaler ADC new build release / end of life"
+    - "Check Point Gaia (Quantum) Jumbo Hotfix or version end of support"
+    - "Juniper Junos OS release / end of life"
